@@ -395,6 +395,10 @@ function nameHtml(m, mitEndung) {
   const schnitt = t.index === 0 && name.startsWith(t.groups.name) ? t.groups.name.length : name.lastIndexOf("_");
   return `<span class="n-mitte"><span class="n-anf">${esc(name.slice(0, schnitt))}</span><span class="n-end">${esc(name.slice(schnitt))}${end}</span></span>`;
 }
+// Der Ordner, in dem ein Stand zu seinem Stapel gehört. Liegt eine Datei inhaltsgleich an mehreren Orten (etwa auch im Unterordner Archiv),
+// zählt der am wenigsten tief liegende, bei Gleichstand der alphabetisch erste. Vorher galt der erste Ort der Liste — deren Reihenfolge ist
+// nicht fest (ein neu gesehener Ort rückt ans Ende), und so fiel ein Stand je nach Einlesen aus seinem Stapel (Tester, 29.11.2026).
+const standOrdner = (m) => [...(m.ordner || [])].sort((a, b) => a.split("/").length - b.split("/").length || (a < b ? -1 : a > b ? 1 : 0))[0] || "";
 function staendeBilden(liste) {
   zustand.staende = new Map();       // id des obersten Stands → { schluessel, glieder: Modelle, zuletzt geänderter zuerst }
   zustand.imStand = new Map();       // id eines aufgeklappten älteren Stands → id des obersten
@@ -405,7 +409,7 @@ function staendeBilden(liste) {
   for (const m of liste) {
     const name = standName(m.name);
     if (!name) continue;
-    const k = JSON.stringify([art ? art.schluessel(m) : "", (m.ordner || [])[0] || "", name, m.format || ""]);
+    const k = JSON.stringify([art ? art.schluessel(m) : "", standOrdner(m), name, m.format || ""]);
     if (!je.has(k)) je.set(k, []);
     je.get(k).push(m);
   }

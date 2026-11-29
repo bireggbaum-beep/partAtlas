@@ -1,6 +1,7 @@
 """Stände: Dateien nach dem Muster JJKW_Name_NN (gleicher Name, Format, Ordner) liegen als ein Stapel da, oben der zuletzt geänderte.
 Nur Anzeige — geprüft wird, was still schiefgehen kann: eine Datei verschwindet im Stapel, der falsche Stand liegt oben, Fremdes rutscht hinein."""
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -152,6 +153,28 @@ if __name__ == "__main__":
             pg.wait_for_selector(".karte")
             pg.wait_for_timeout(500)
             check("Ausgeschaltet zeigt PartAtlas jede Datei wie bisher", pg.evaluate("zustand.modelle.length") == 16 and pg.locator(".stand-zeichen").count() == 0)
+            # Eine Datei, die inhaltsgleich auch im Unterordner Archiv liegt (der Tester legt alte Stände dort ab), ist für PartAtlas ein Modell
+            # an zwei Orten. Kennt es den Archiv-Ort zuerst, darf der Stand trotzdem nicht aus seinem Stapel im eigentlichen Ordner fallen.
+            pg.evaluate("localStorage.removeItem('partatlas.staendeBuendeln')")
+            archiv = os.path.join(ordner, "Archiv")
+            os.makedirs(archiv)
+            muster.stl_binaer(os.path.join(archiv, "Kugelmutter_2648_01.stl"), 80, 20, 30)
+            abfrage(port, "/api/scan", {})
+            warte(lambda: any(m["name"] == "Kugelmutter_2648_01" for m in abfrage(port, "/api/modelle")))
+            shutil.copy(os.path.join(archiv, "Kugelmutter_2648_01.stl"), os.path.join(ordner, "Kugelmutter_2648_01.stl"))
+            muster.stl_binaer(os.path.join(ordner, "Kugelmutter_2648_02.stl"), 81, 20, 30)
+            abfrage(port, "/api/scan", {})
+            warte(lambda: any(m["name"] == "Kugelmutter_2648_02" for m in abfrage(port, "/api/modelle"))
+                  and len(next(m for m in abfrage(port, "/api/modelle") if m["name"] == "Kugelmutter_2648_01")["ordner"]) == 2)
+            pg.reload()
+            pg.wait_for_selector(".karte")
+            pg.fill("#suche", "Kugelmutter")
+            pg.wait_for_selector(".karte .name[title^='Kugelmutter']")
+            pg.wait_for_timeout(500)
+            orte = next(m for m in abfrage(port, "/api/modelle") if m["name"] == "Kugelmutter_2648_01")["ordner"]
+            check(f"Ein Stand, der inhaltsgleich auch im Archiv liegt, bleibt im Stapel seines Ordners (Orte: {[o.rsplit('/', 1)[-1] for o in orte]})",
+                  pg.evaluate(TITEL) == ["Kugelmutter_2648_02"] and pg.inner_text(".karte .stand-zeichen").strip() == "▸ 2 Stände")
+            pg.fill("#suche", "")
             check("Keine Fehler im Browser", not fehler)
             b.close()
     finally:
