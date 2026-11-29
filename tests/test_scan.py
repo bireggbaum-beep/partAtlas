@@ -155,6 +155,21 @@ if __name__ == "__main__":
           [o["pfad"] for o in nach["orte"]] == ["Haushalt/Arm umbenannt.stl"] and st["neu"] == 0)
     check("… Tags und Favorit bleiben dran", "funktional" in nach["tags"] and nach["favorit"])
     check("… der Name folgt dem Dateinamen (Name = Dateiname wie im 3MF Katalog)", nach["name"] == "Arm umbenannt")
+    # Liegt die Datei inhaltsgleich zweimal vor (Kopie im Unterordner Archiv) und wird die eine umbenannt, folgt der Name dem Hauptort (am
+    # wenigsten tief) — vorher blieb er bei Doppeln stehen, und die Kachel zeigte einen Namen, den keine Datei im Ordner mehr trug (Tester 29.11.).
+    os.makedirs(os.path.join(sammlung, "Haushalt", "Archiv"))
+    shutil.copy(os.path.join(sammlung, "Haushalt", "Arm umbenannt.stl"), os.path.join(sammlung, "Haushalt", "Archiv", "Arm umbenannt.stl"))
+    scannen()
+    shutil.move(os.path.join(sammlung, "Haushalt", "Arm umbenannt.stl"), os.path.join(sammlung, "Haushalt", "Arm_2648_01.stl"))
+    scannen()
+    nach = k.modell(arm["id"])
+    check("Doppel (Kopie im Archiv), die Datei im Ordner umbenannt: der Name folgt dem Hauptort, nicht dem alten Namen",
+          sorted(o["pfad"] for o in nach["orte"]) == ["Haushalt/Archiv/Arm umbenannt.stl", "Haushalt/Arm_2648_01.stl"] and nach["name"] == "Arm_2648_01")
+    check("… und die Liste nennt den Ordner des Hauptorts zuerst", k.modelle(ordner=f"{w1}/Haushalt") and
+          next(m for m in k.modelle() if m["id"] == arm["id"])["ordner"][0].endswith("/Haushalt"))
+    shutil.rmtree(os.path.join(sammlung, "Haushalt", "Archiv"))
+    shutil.move(os.path.join(sammlung, "Haushalt", "Arm_2648_01.stl"), os.path.join(sammlung, "Haushalt", "Arm umbenannt.stl"))
+    scannen()
 
     w2 = k.wurzel_hinzufuegen(downloads)
     shutil.copy(os.path.join(sammlung, "Drohne", "Top_Plate.3mf"), os.path.join(downloads, "Top_Plate (1).3mf"))

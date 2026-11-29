@@ -308,15 +308,23 @@ class Katalog:
         self._netz_weg(alt)
         return mid
 
+    @staticmethod
+    def hauptort(orte):
+        """Der Ort, der für Name und Ordner eines Modells gilt, wenn seine Datei inhaltsgleich an mehreren Orten liegt: in der zuerst
+        eingetragenen Wurzel (IDs w_001, w_002 … steigen) der am wenigsten tief liegende — eine Kopie im Unterordner Archiv zählt nach dem
+        Original, eine Kopie in Downloads (später eingetragen) nach der Sammlung —, bei Gleichstand der Pfad alphabetisch. Fest, nicht die
+        Reihenfolge der Liste: die ändert sich mit jedem Einlesen (ein neu gesehener Ort rückt ans Ende)."""
+        return min(orte, key=lambda o: (o["wurzel"], o["pfad"].count("/"), o["pfad"])) if orte else None
+
     def namen_angleichen(self):
-        """Name = Dateiname: hat eine Datei genau einen Ort und passt der Name
-        des Modells nicht mehr dazu, wurde sie ausserhalb umbenannt — der
-        Name folgt. Bei Duplikaten bleibt er, dort gibt es keinen einen Namen."""
+        """Name = Dateiname: passt der Name des Modells nicht mehr zum Dateinamen, wurde die Datei ausserhalb umbenannt — der Name folgt.
+        Bei Doppeln folgt er dem Hauptort. Vorher blieb er bei Doppeln stehen, und die Kachel zeigte einen Namen, den keine Datei im Ordner
+        mehr trug (Tester 29.11.2026: Kugelmutter-Stände wurden nicht gebündelt)."""
         for h, d in self._dateien().items():
             orte = d.get("orte", [])
-            if len(orte) != 1:
+            if not orte:
                 continue
-            stamm = os.path.splitext(orte[0]["pfad"].rsplit("/", 1)[-1])[0]
+            stamm = os.path.splitext(self.hauptort(orte)["pfad"].rsplit("/", 1)[-1])[0]
             mid = self.modell_von(h)
             m = self.db.get_node(ref(MODELL, mid), readonly=True) if mid else None
             if m is not None and m.get("name") != stamm:
@@ -503,7 +511,9 @@ class Katalog:
             "ohne_datei": bool(d.get("ohne_datei")) and not orte and not papierkorb,
             "duplikat": len(orte) > 1, "fehler": bool(d.get("fehler")),
             "archiv": m.get("archiv") if not papierkorb else None,
-            "ordner": [f'{o["wurzel"]}/{o["pfad"].rsplit("/", 1)[0] if "/" in o["pfad"] else ""}' for o in orte],
+            # Der Ordner des Hauptorts zuerst: nach ihm richten sich die Stände (app.js, standOrdner)
+            "ordner": [f'{o["wurzel"]}/{o["pfad"].rsplit("/", 1)[0] if "/" in o["pfad"] else ""}'
+                       for o in sorted(orte, key=lambda o: o is not self.hauptort(orte))],
             "tags": self.tags_von(mid) if not papierkorb else [],
             "angelegt": m.get("angelegt"), "warteschlange": m.get("warteschlange"),
             # Wann die Datei zuletzt gespeichert wurde (Stand beim letzten Einlesen) — der Tester öffnete in FreeCAD zweimal einen alten

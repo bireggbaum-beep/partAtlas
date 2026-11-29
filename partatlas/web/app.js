@@ -395,10 +395,10 @@ function nameHtml(m, mitEndung) {
   const schnitt = t.index === 0 && name.startsWith(t.groups.name) ? t.groups.name.length : name.lastIndexOf("_");
   return `<span class="n-mitte"><span class="n-anf">${esc(name.slice(0, schnitt))}</span><span class="n-end">${esc(name.slice(schnitt))}${end}</span></span>`;
 }
-// Der Ordner, in dem ein Stand zu seinem Stapel gehört. Liegt eine Datei inhaltsgleich an mehreren Orten (etwa auch im Unterordner Archiv),
-// zählt der am wenigsten tief liegende, bei Gleichstand der alphabetisch erste. Vorher galt der erste Ort der Liste — deren Reihenfolge ist
-// nicht fest (ein neu gesehener Ort rückt ans Ende), und so fiel ein Stand je nach Einlesen aus seinem Stapel (Tester, 29.11.2026).
-const standOrdner = (m) => [...(m.ordner || [])].sort((a, b) => a.split("/").length - b.split("/").length || (a < b ? -1 : a > b ? 1 : 0))[0] || "";
+// Der Ordner, in dem ein Stand zu seinem Stapel gehört: der des Hauptorts, den der Server zuerst nennt (katalog.hauptort — zuerst eingetragene
+// Wurzel, dort der am wenigsten tief liegende Ordner). Liegt eine Datei inhaltsgleich auch im Unterordner Archiv, zählt so das Original; vorher
+// galt der erste Ort einer Liste, deren Reihenfolge sich mit jedem Einlesen änderte, und ein Stand fiel aus seinem Stapel (Tester, 29.11.2026).
+const standOrdner = (m) => (m.ordner || [])[0] || "";
 function staendeBilden(liste) {
   zustand.staende = new Map();       // id des obersten Stands → { schluessel, glieder: Modelle, zuletzt geänderter zuerst }
   zustand.imStand = new Map();       // id eines aufgeklappten älteren Stands → id des obersten
