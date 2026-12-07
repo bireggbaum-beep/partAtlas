@@ -4,6 +4,15 @@ Arbeitsstand für den nächsten Chat. Führend bleibt `KONZEPT.md`; hier steht,
 was gerade offen ist und was entschieden wurde. Nach jeder erledigten Sache
 aktualisieren.
 
+## 1.0.20 vorbereitet (7.12.2026) — Dialog-Fix (Tester, Manjaro 27: „Ordner hinzufügen“ ohne Fenster, nach Neuinstallation blockiert),
+Stände bei Doppeln (Hauptort), Name = Dateiname bei Doppeln
+
+- `dateidialog`: Fehlerausgabe gelesen; sofortiges Scheitern (Code ≠ 0, Meldung, < 1,5 s) → nächstes Programm (KDE: kdialog zuerst), alle
+  gescheitert → KeinDialog → eigener Ordnerwähler der Seite. `test_dateidialog` 12/12, drei Gegenproben fallen.
+- `katalog.hauptort` (zuerst eingetragene Wurzel, dort am wenigsten tief): Name und erster Ordner eines Modells mit mehreren Orten folgen ihm;
+  die Stände richten sich danach. `test_scan` 112/112, `test_staende_ui` 19/19, Gegenproben fallen.
+- Offen: Variante a/b hinten im Namen (`…_01a`) wird nicht als Stand erkannt — Schreibweise beim Tester erfragt, Vorschlag: ein Stapel je Variante.
+
 ## Stand: 1.0.19 auf `main` (27.11.2026, für den Tester) — Rückweg `fassung-1.0.18`
 
 Vor dem Push: alle 61 Suiten grün; `test_ui` lief zuerst nicht durch — eine Prüfung suchte noch das alte CAD-Feld (`.prog-wahl`),

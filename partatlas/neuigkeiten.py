@@ -8,6 +8,13 @@ Zeilen in der Sprache des Anwenders, was er sieht oder tun kann, nicht was im Co
 """
 
 NEUES = [
+    ("1.0.20", ["Behoben: „Ordner hinzufügen“ öffnete nach einem Systemupdate (Manjaro 27) kein Auswahlfenster und sagte nichts. Geht das "
+                "Auswahlfenster des Rechners nicht auf, versucht PartAtlas jetzt das nächste (unter KDE zuerst das von KDE) und zeigt sonst "
+                "seinen eigenen Ordnerwähler.",
+                "Behoben: Stände wurden nicht zusammengefasst, wenn eine Datei inhaltsgleich auch an einem zweiten Ort lag (etwa im "
+                "Unterordner Archiv). Massgeblich ist jetzt immer der eigentliche Ordner.",
+                "Behoben: Lag eine Datei an zwei Orten, konnte die Kachel noch einen alten Namen zeigen, den keine Datei mehr trug. Der Name "
+                "folgt jetzt immer dem Dateinamen."]),
     ("1.0.19", ["Mehrere CAD-Programme: Einstellungen › CAD ist jetzt eine Liste wie beim Slicer. Mit „＋ Hinzufügen“ trägst du ein weiteres ein "
                 "(etwa SolidCraft), den Standard wählst du mit dem Auswahlknopf. Im Menü ⋮ einer STEP-Datei stehen dann alle unter „Im CAD öffnen“.",
                 "Vorschaubilder und Masse für STEP und FCStd rechnet weiter FreeCAD — auch wenn ein anderes CAD Standard ist. Welches FreeCAD das "
