@@ -4,8 +4,12 @@ Arbeitsstand für den nächsten Chat. Führend bleibt `KONZEPT.md`; hier steht,
 was gerade offen ist und was entschieden wurde. Nach jeder erledigten Sache
 aktualisieren.
 
-## 1.0.20 vorbereitet (7.12.2026) — Dialog-Fix (Tester, Manjaro 27: „Ordner hinzufügen“ ohne Fenster, nach Neuinstallation blockiert),
-Stände bei Doppeln (Hauptort), Name = Dateiname bei Doppeln
+## Stand: 1.0.20 auf `main` (7.12.2026, für den Tester) — Rückweg `fassung-1.0.19`
+
+Dialog-Fix (Tester, Manjaro 27: „Ordner hinzufügen“ ohne Fenster, nach Neuinstallation blockiert), Stände bei Doppeln (Hauptort), Name =
+Dateiname bei Doppeln. Vor dem Push: alle 60 Suiten grün, `test_ui` 71/71 (einmal, mit diesem Code; danach nur Fassung und Neuigkeiten),
+Update 1.0.19 → 1.0.20 9/9. Erststart wie beim Tester nachgestellt (leerer Bestand, zenity scheitert sofort, KDE): 1.0.19 zeigt nichts,
+1.0.20 öffnet kdialog bzw. ohne kdialog den eigenen Ordnerwähler.
 
 - `dateidialog`: Fehlerausgabe gelesen; sofortiges Scheitern (Code ≠ 0, Meldung, < 1,5 s) → nächstes Programm (KDE: kdialog zuerst), alle
   gescheitert → KeinDialog → eigener Ordnerwähler der Seite. `test_dateidialog` 12/12, drei Gegenproben fallen.
