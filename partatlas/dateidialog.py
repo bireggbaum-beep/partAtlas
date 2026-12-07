@@ -8,13 +8,18 @@ den der Rechner ohnehin hat, und gibt den gewählten Pfad zurück.
 
 Windows: Windows-Formulare über PowerShell. macOS: AppleScript. Linux: zenity
 (GNOME), kdialog (KDE) oder, wenn beides fehlt, Tk aus der Python-Installation.
+Scheitert ein Programm sofort (Tester, Manjaro 27, 7.12.2026: kein Fenster, keine
+Meldung), kommt das nächste dran; scheitern alle, zeigt die Seite ihren eigenen
+Ordnerwähler (KeinDialog). Abbrechen im Dialog bleibt Abbrechen.
 """
 import importlib.util
+import logging
 import os
 import shutil
 import subprocess
 import sys
 import threading
+import time
 
 
 class KeinDialog(Exception):
@@ -23,6 +28,16 @@ class KeinDialog(Exception):
 
 class DialogOffen(Exception):
     """Es ist schon ein Dialog offen — ein zweiter hinge nur hinter dem ersten."""
+
+
+class Gescheitert(Exception):
+    """Das Dialogprogramm liess sich nicht öffnen (sofort beendet, mit Fehlermeldung) — ein anderes versuchen."""
+
+
+log = logging.getLogger("partatlas.dateidialog")
+# Ein Mensch schliesst einen Dialog nicht in so kurzer Zeit; endet ein Programm schneller mit Fehler und sagt etwas dazu, ist es nicht
+# aufgegangen. Wie beim Start eines Programms (programme.oeffnen, 1,2 s).
+SOFORT_S = 1.5
 
 
 _offen = None
@@ -40,10 +55,12 @@ def _lauf(befehl):
             raise DialogOffen("Ein Dialog ist schon offen — schau in der Taskleiste nach einem Fenster hinter dem Browser.")
         # Ohne eigenes Konsolenfenster: unter Windows blitzte sonst bei jedem Dialog eine PowerShell-Konsole auf.
         flags = subprocess.CREATE_NO_WINDOW if sys.platform.startswith("win") else 0
-        _offen = p = subprocess.Popen(befehl, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+        # Die Fehlerausgabe wird gelesen, nicht verworfen: sonst sah ein Dialog, der gar nicht aufging, aus wie „Abbrechen“.
+        start = time.monotonic()
+        _offen = p = subprocess.Popen(befehl, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                       creationflags=flags)
     try:
-        ausgabe, _ = p.communicate(timeout=900)
+        ausgabe, fehler = p.communicate(timeout=900)
     except subprocess.TimeoutExpired:
         p.kill()
         p.communicate()
@@ -52,6 +69,10 @@ def _lauf(befehl):
         with _sperre:
             _offen = None
     pfad = (ausgabe or "").strip()
+    fehler = (fehler or "").strip()
+    if p.returncode != 0 and fehler and time.monotonic() - start < SOFORT_S:
+        log.warning("Dateidialog %s ging nicht auf (Code %s): %s", os.path.basename(befehl[0]), p.returncode, fehler[:500])
+        raise Gescheitert(f"{os.path.basename(befehl[0])}: {fehler.splitlines()[-1][:200]}")
     if p.returncode != 0 or not pfad:
         return None
     return pfad
@@ -95,13 +116,21 @@ def _waehlen(titel, ordner):
         pfad = _lauf(["osascript", "-e", f'POSIX path of (choose {art} with prompt "{titel}" default location ({ort}))'])
         return pfad.rstrip("/") if pfad else None
     start = os.path.expanduser("~") + "/" if ordner else "/usr/bin/"
-    if shutil.which("zenity"):
-        return _lauf(["zenity", "--file-selection", *(["--directory"] if ordner else []), f"--title={titel}", f"--filename={start}"])
-    if shutil.which("kdialog"):
-        return _lauf(["kdialog", "--title", titel, "--getexistingdirectory" if ordner else "--getopenfilename", start])
+    zenity = ["zenity", "--file-selection", *(["--directory"] if ordner else []), f"--title={titel}", f"--filename={start}"]
+    kdialog = ["kdialog", "--title", titel, "--getexistingdirectory" if ordner else "--getopenfilename", start]
+    # Unter KDE der eigene Dialog zuerst: zenity ist dort oft nur als Abhängigkeit installiert und nach einem Update das, was bricht.
+    kde = "kde" in (os.environ.get("XDG_CURRENT_DESKTOP", "") + os.environ.get("DESKTOP_SESSION", "")).lower()
+    versuche = [b for b in ((kdialog, zenity) if kde else (zenity, kdialog)) if shutil.which(b[0])]
     if (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")) and importlib.util.find_spec("tkinter"):
         frage = "askdirectory" if ordner else "askopenfilename"
-        tk = ("import tkinter, tkinter.filedialog as f; r = tkinter.Tk(); r.withdraw(); "
-              f"print(f.{frage}(title={titel!r}, initialdir={start!r}))")
-        return _lauf([sys.executable, "-c", tk])
+        versuche.append([sys.executable, "-c", ("import tkinter, tkinter.filedialog as f; r = tkinter.Tk(); r.withdraw(); "
+                                                f"print(f.{frage}(title={titel!r}, initialdir={start!r}))")])
+    gruende = []
+    for befehl in versuche:
+        try:
+            return _lauf(befehl)
+        except Gescheitert as e:
+            gruende.append(str(e))
+    if gruende:
+        raise KeinDialog("Der Dateidialog des Rechners liess sich nicht öffnen (" + "; ".join(gruende) + ").")
     raise KeinDialog("Auf diesem Rechner lässt sich kein Dateidialog öffnen. Installiere zenity oder kdialog (Manjaro/Arch: sudo pacman -S zenity).")
