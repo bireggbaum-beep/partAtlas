@@ -381,6 +381,18 @@ def erstelle_app(bestand_pfad=None, scan_beim_start=None, prozesse=None, im_hint
         K().wurzel_wiederherstellen(wid)
         return {"ok": True, "lauf": scan_starten()}
 
+    @app.post("/api/wurzeln/{wid}/ort/pruefen")
+    def wurzel_ort_pruefen(wid: str, d: dict = Depends(json_koerper)):
+        return K().wurzel_ort_pruefen(wid, d.get("pfad") or "")
+
+    @app.post("/api/wurzeln/{wid}/ort")
+    def wurzel_ort(wid: str, d: dict = Depends(json_koerper)):
+        """Der Wurzelordner liegt jetzt woanders. Nicht während eines Einlesens: es hat die Pfade schon gesammelt."""
+        if zustand["scanner"].status.get("laeuft"):
+            raise KatalogFehler("Gerade läuft das Einlesen. Ändere den Ort, wenn es fertig ist.")
+        pfad = K().wurzel_ort_aendern(wid, d.get("pfad") or "")
+        return {"ok": True, "pfad": pfad, "lauf": scan_starten()}
+
     @app.delete("/api/wurzeln/{wid}")
     def wurzel_weg(wid: str):
         K().wurzel_entfernen(wid)

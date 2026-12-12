@@ -143,6 +143,44 @@ class Katalog:
             self.db.update_node(WURZEL, wid, {"entfernt": jetzt(), "modelle_n": n})
             self.db.soft_delete(WURZEL, wid)
 
+    PRUEFUNG_STICHPROBE = 1000
+    ORT_FALSCH = ("In diesem Ordner liegt keine der bekannten Dateien — vermutlich der falsche Ordner. Liegen die Dateien dort in anderen "
+                  "Unterordnern, füge den Ordner neu hinzu; PartAtlas erkennt die Modelle am Inhalt wieder.")
+
+    def wurzel_ort_pruefen(self, wid, pfad):
+        """Was spräche dafür, dass der Wurzelordner `wid` jetzt unter `pfad` liegt? Gibt {pfad, bekannt, geprueft, gefunden}: `bekannt` = Zahl der
+        lebenden Orte unter dieser Wurzel; geprüft wird, ob `pfad/rel` eine Datei ist — für höchstens 1000 davon, gleichmässig über die sortierte
+        Liste verteilt (9000 Dateien auf NTFS sollen unter etwa 2 s bleiben). Ändert nichts."""
+        w = self.wurzeln().get(wid)
+        if w is None:
+            raise KatalogFehler("Diesen Ordner gibt es nicht (mehr).")
+        neu = self._wurzel_pruefen(pfad, ausser=wid)
+        if os.path.normcase(neu) == os.path.normcase(os.path.abspath(w["pfad"])):
+            raise KatalogFehler("Das ist schon der Ort dieses Ordners.")
+        rel = sorted(o["pfad"] for d in self._dateien().values() for o in d.get("orte", []) if o["wurzel"] == wid)
+        n = len(rel)
+        if n > self.PRUEFUNG_STICHPROBE:
+            rel = [rel[i * n // self.PRUEFUNG_STICHPROBE] for i in range(self.PRUEFUNG_STICHPROBE)]
+        gefunden = sum(1 for r in rel if os.path.isfile(os.path.join(neu, *r.split("/"))))
+        return {"pfad": neu, "bekannt": n, "geprueft": len(rel), "gefunden": gefunden}
+
+    def wurzel_ort_aendern(self, wid, pfad):
+        """Der Wurzelordner liegt jetzt woanders (anderes Laufwerk, neuer Einhängepunkt, umbenannt). Die Orte der Dateien sind relativ zur
+        Wurzel: nur der Pfad der Wurzel ändert sich, Modelle, Tags, Drucke und Bilder bleiben, und das nächste Einlesen findet alles über
+        Pfad, Grösse und mtime wieder, ohne es neu zu berechnen. Nur, wenn von den bekannten Dateien dort mindestens eine liegt;
+        vorher eine Sicherung. Der Aufrufer startet danach das Einlesen."""
+        p = self.wurzel_ort_pruefen(wid, pfad)
+        if p["bekannt"] and not p["gefunden"]:
+            raise KatalogFehler(self.ORT_FALSCH)
+        w = self.wurzeln()[wid]
+        if p["bekannt"]:
+            self._sichern_vor("ort-aendern", f"Vor dem Ändern des Orts von „{w['name']}“")
+        with self.db.transaction():
+            self.db.update_node(WURZEL, wid, {"pfad": p["pfad"], "name": os.path.basename(p["pfad"]) or p["pfad"],
+                                              "ort_vorher": w["pfad"], "ort_geaendert": jetzt()})
+        self.ordner_platte_lesen()
+        return p["pfad"]
+
     def entfernte_wurzeln(self):
         """Die entfernten Ordner, jüngste zuerst — ohne die, die der Anwender inzwischen unter anderer Nummer wieder hinzugefügt hat."""
         live = {w["pfad"] for w in self.wurzeln().values()}
