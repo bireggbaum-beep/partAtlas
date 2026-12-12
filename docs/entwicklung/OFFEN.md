@@ -4,6 +4,32 @@ Arbeitsstand für den nächsten Chat. Führend bleibt `KONZEPT.md`; hier steht,
 was gerade offen ist und was entschieden wurde. Nach jeder erledigten Sache
 aktualisieren.
 
+## Stand: 1.0.21 auf dem Branch `claude/wurzel-ort-aendern` (vorbereitet) — test_ui komplett noch nicht gelaufen, nicht auf main
+
+Anlass (Tester, Manjaro 27, KDE): Die NTFS-Partition hängt jetzt unter `/mnt/temp` statt `/run/media/<Name>/Temp`; `_3D Druck` war „nicht
+erreichbar“, der Pfad einer Wurzel liess sich nicht ändern (Umweg: neu hinzufügen, alles neu einlesen). Die Orte der Dateien sind relativ zur
+Wurzel (kein absoluter Wurzelpfad sonst irgendwo gespeichert — geprüft in Katalog, Drucken, Anhängen, G-Code-Ordner, Papierkorb, Suchindex,
+Sicherung: alles rechnet `absoluter_pfad` live), also genügt es, den Pfad der Wurzel umzusetzen.
+
+- `Katalog.wurzel_ort_pruefen(wid, pfad)`: wie `_wurzel_pruefen(…, ausser=wid)`; derselbe Pfad abgelehnt; `bekannt` = lebende Orte der Wurzel,
+  `geprueft`/`gefunden` an höchstens 1000 gleichmässig über die sortierte Liste verteilten Orten (`os.path.isfile`).
+- `Katalog.wurzel_ort_aendern(wid, pfad)`: prüft selbst erneut; `gefunden == 0` bei `bekannt > 0` → Fehler; bei `bekannt > 0` vorher Sicherung
+  `vor-ort-aendern`; ändert in einer Transaktion `pfad`, `name`, `ort_vorher`, `ort_geaendert`; danach `ordner_platte_lesen()`. Teiltreffer erzwingt
+  der Server nicht zu bestätigen (das tut die Seite). Die Wurzel muss leben, sonst Fehler (entfernte Wurzeln: erst wiederherstellen).
+- API: `POST /api/wurzeln/{wid}/ort/pruefen`, `POST /api/wurzeln/{wid}/ort` (nicht während des Einlesens; startet danach das Einlesen, gibt `lauf`).
+- Oberfläche: Rechtsklick auf die Wurzel › „Ort ändern …“ (nicht an Unterordnern), zwei Dialoge je nach Prüfergebnis (alle / Teil / keine / nichts bekannt),
+  `ordnerAuswahl(ueberschrift, knopf)` und `ordnerWaehler(…)` mit Überschrift und Knopftext; title einer nicht erreichbaren Wurzel nennt den Weg.
+  Behoben nebenbei: `wurzelEntfernen` las den Pfad aus `title` (bei nicht erreichbarer Wurzel der Hinweistext) — jetzt `data-wurzel-pfad`.
+- Suiten: `test_wurzel_ort` 35/35 (neu), `test_wurzel_ort_ui` 9/9 (neu); `test_scan`, `test_ordner`, `test_api`, `test_papierkorb`, `test_backup`,
+  `test_update_sicherung`, `test_neuigkeiten`, `test_handbuch`, `test_ordner_ui`, `test_schutz` je grün; alle Suiten ausser `test_ui`: siehe unten.
+- Gegenproben `test_wurzel_ort`: ohne `ordner_platte_lesen` nach dem Ändern („Sofort erreichbar“ fällt — dafür wird das Einlesen im Test
+  lahmgelegt, sonst holt es das nach: eine Prüfung war zuerst zu schwach), ohne Serverprüfung `gefunden == 0` (7 Checks), ohne Sicherung (2), ohne
+  `ausser=wid` („schon der Ort“), nur die ersten 1000 statt verteilt (Stichprobe, Grenze im Test auf 2 gesetzt), ohne Sperre beim Einlesen (2).
+  `test_wurzel_ort_ui`: Pfad aus `title`, Eintrag auch an Unterordnern, Ändern ohne POST, feste Überschrift, Seite ohne Sperre „falscher Ordner“ — alle fallen.
+- Nicht geprüft: `test_ui` (nicht gelaufen; keine Prüfung dort sucht den Wurzel-Rechtsklick oder den title einer Wurzel), echter NTFS-/Einhängepunkt-Wechsel
+  und Laufzeit der Prüfung bei 9000 Dateien auf NTFS (nur die Grenze von 1000 Stichproben ist gebaut), Handbuch (nicht nachgezogen).
+- Test-Umgebung dieser Sitzung: flatgraph (privat) wurde über `add_repo` lesend angehängt und auf den festgenagelten Commit installiert; `requirements.txt` unverändert.
+
 ## Stand: 1.0.20 auf `main` (7.12.2026, für den Tester) — Rückweg `fassung-1.0.19`
 
 Dialog-Fix (Tester, Manjaro 27: „Ordner hinzufügen“ ohne Fenster, nach Neuinstallation blockiert), Stände bei Doppeln (Hauptort), Name =

@@ -8,6 +8,10 @@ Zeilen in der Sprache des Anwenders, was er sieht oder tun kann, nicht was im Co
 """
 
 NEUES = [
+    ("1.0.21", ["Wurzelordner umziehen: Liegt ein Ordner jetzt an anderer Stelle (anderes Laufwerk, neuer Einhängepunkt), stellst du ihn mit "
+                "Rechtsklick › „Ort ändern …“ um. Tags, Drucke und Bilder bleiben, und unveränderte Dateien werden nicht neu berechnet. "
+                "PartAtlas prüft vorher, ob die bekannten Dateien dort liegen, und legt eine Sicherung an.",
+                "Behoben: Beim Entfernen eines nicht erreichbaren Ordners stand im Dialog ein Hinweistext statt seines Pfads."]),
     ("1.0.20", ["Behoben: „Ordner hinzufügen“ öffnete nach einem Systemupdate (Manjaro 27) kein Auswahlfenster und sagte nichts. Geht das "
                 "Auswahlfenster des Rechners nicht auf, versucht PartAtlas jetzt das nächste (unter KDE zuerst das von KDE) und zeigt sonst "
                 "seinen eigenen Ordnerwähler.",

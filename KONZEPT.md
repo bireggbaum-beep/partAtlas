@@ -154,6 +154,10 @@ Noch nicht umgestellt: Seitenleiste links (Felder, Zeilen), Dialoge, Kopfzeilenh
   wird eingelesen und bleibt seine.
 - Die Ordneransicht wird **aus den Pfaden abgeleitet**, nicht gespeichert:
   jede Datei trägt Wurzel und relativen Pfad.
+- Weil die Orte **relativ zur Wurzel** gespeichert sind, lässt sich ein Wurzelordner **umziehen** (neuer Einhängepunkt, anderes Laufwerk):
+  Rechtsklick › „Ort ändern …“ setzt nur den Pfad der Wurzel um. Modelle, Tags, Drucke und Bilder bleiben, das nächste Einlesen findet
+  die Dateien über Pfad, Grösse und Zeit wieder und rechnet nichts neu. Der Server prüft vorher an einer Stichprobe, ob die bekannten
+  Dateien dort liegen; liegt keine, ändert er nichts (`Katalog.wurzel_ort_aendern`).
 - **Die Datei führt, der Container folgt.** Ein Modell ist ein Container,
   die Datei liegt darin; im Alltag verhält sich beides wie eins. Der
   Anwender denkt in Dateien — er legt ab, verschiebt, überschreibt,
@@ -269,7 +273,7 @@ einen Mechanismus, der sie erzwingt, und eine Prüfung in `tests/test_schutz.py`
 | **Jedes Entfernen aus dem Katalog ist umkehrbar.** Modell: Papierkorb › Wiederherstellen. Wurzelordner: Papierkorb › „Wieder hinzufügen“. Endgültig Entferntes: über die Sicherung davor. | `entfernte_wurzeln`, `wurzel_wiederherstellen`; die Modelle kommen über den Inhalt mit Tags und Drucken zurück. |
 | **Vor jeder Massenaktion eine Sicherung** der Datenbank (Ordner entfernen, Ordner aus dem Katalog, mehrere Modelle, Mitgelöschtes), dazu beim Start, wenn sich seit der letzten etwas geändert hat (Abgleich über Grösse und Zeit der Dateien). Scheitert sie, unterbleibt die Aktion. | `sicherung.py`; Kopie unter der Sperre von flatgraph, fertig erst nach `os.replace`; behalten: die neuesten 5 und je Tag die neueste für 30 Tage (einstellbar, seit 0.60). Zurückholen in Einstellungen › Backup & Wiederherstellung im laufenden Betrieb oder bei beendetem partAtlas (`python -m partatlas.sicherung --zurueck NAME`), selbst wieder umkehrbar. |
 | **Aufräumen schlägt vor, löscht nicht.** Bereinigen › Aufräumen zeigt Vorschläge mit Grund, Grösse und dem, was daran hängt; gelöscht wird im Dateimanager. Ein Entwurf, dessen Datei der Anwender löscht, geht in den Papierkorb (zurückholbar), nicht ins Nichts. | `aufraeumen.py` ruft nichts auf, was löscht oder verschiebt (Wächter); Gedrucktes, Verbautes, Favoriten nur bei Entwurf oder reiner Kopie; „Im Ordner zeigen“ nur für Pfade des Modells. Geprüft in `tests/test_aufraeumen.py`. |
-| **Ein nicht erreichbarer Ordner ist nicht leer.** Fehlt ein Wurzelordner oder liefert er keine einzige Datei, obwohl der Katalog welche kennt, bleiben seine Orte stehen. | `Scanner.lauf` (`nicht_erreichbar`). |
+| **Ein nicht erreichbarer Ordner ist nicht leer.** Fehlt ein Wurzelordner oder liefert er keine einzige Datei, obwohl der Katalog welche kennt, bleiben seine Orte stehen. Ein neuer Einhängepunkt wird mit „Ort ändern“ umgestellt, mit vorheriger Sicherung, und nur, wenn bekannte Dateien dort liegen. | `Scanner.lauf` (`nicht_erreichbar`); `Katalog.wurzel_ort_aendern` (prüft selbst, ändert nur den Pfad der Wurzel), `tests/test_wurzel_ort.py`. |
 | **Ohne Ordner ist der Katalog nicht leer.** Der Willkommensschirm erscheint nur, wenn wirklich nichts da ist. | `zustand.katalogLeer` in `app.js`. |
 
 Sammlungen, Baugruppen, Drucke, Tags und eigene Kaufteile gehen beim Löschen ebenfalls in den Papierkorb (`soft_delete`) und lassen
