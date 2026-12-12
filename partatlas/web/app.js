@@ -550,8 +550,8 @@ function zweig(k, tiefe) {
   const ohne = tiefe > 0 && !k.anzahl ? "ohne-modelle" : "";
   // Eine Wurzel, die beim letzten Lesen fehlte oder leer war (Stick ab, Netzlaufwerk weg): ruhig markiert, die Modelle bleiben.
   const weg = tiefe === 0 && k.erreichbar === false;
-  const titel = weg ? `Nicht erreichbar: ${k.pfad || k.name}\nLaufwerk einstecken oder verbinden, dann einlesen. Die Modelle bleiben, nichts gilt als fehlend.` : (k.pfad || k.name);
-  let html = `<button class="eintrag ${aktiv} ${ohne} ${weg ? "unerreichbar" : ""}" style="--tiefe:${tiefe}" data-ordner="${esc(k.id)}" ${tiefe > 0 ? `draggable="true"` : ""} ${tiefe === 0 ? `data-wurzel="${esc(k.id)}" data-wurzel-name="${esc(k.name)}"` : ""} title="${esc(titel)}">
+  const titel = weg ? `Nicht erreichbar: ${k.pfad || k.name}\nLaufwerk einstecken oder verbinden, dann einlesen. Die Modelle bleiben, nichts gilt als fehlend.\nLiegt der Ordner jetzt woanders: Rechtsklick › Ort ändern …` : (k.pfad || k.name);
+  let html = `<button class="eintrag ${aktiv} ${ohne} ${weg ? "unerreichbar" : ""}" style="--tiefe:${tiefe}" data-ordner="${esc(k.id)}" ${tiefe > 0 ? `draggable="true"` : ""} ${tiefe === 0 ? `data-wurzel="${esc(k.id)}" data-wurzel-name="${esc(k.name)}" data-wurzel-pfad="${esc(k.pfad || "")}"` : ""} title="${esc(titel)}">
     <span><span class="pfeil ${hatKinder ? (offen ? "auf" : "zu") : ""}" data-klappe="${esc(k.id)}"></span>${esc(k.name)}${ort}${weg ? `<small class="wz-weg" aria-label="nicht erreichbar">nicht erreichbar</small>` : ""}</span><em>${ohne ? "" : k.anzahl}</em></button>`;
   if (hatKinder && offen) html += k.kinder.map((c) => zweig(c, tiefe + 1)).join("");
   return html;
@@ -2437,12 +2437,13 @@ document.addEventListener("contextmenu", (e) => {
     // Wie in VS Code: „Im Dateimanager zeigen“ für jeden Ordner. Löschen nur für Unterordner; die Wurzel wird nur entfernt.
     menu.innerHTML = `<button type="button" data-km="ordner-neu">Neuer Ordner</button><hr>
       <button type="button" data-km="ordner-zeigen">Im Dateimanager zeigen</button>`
+      + (istWurzel ? `<button type="button" data-km="wurzel-ort">Ort ändern …</button>` : "")
       + (istWurzel ? "" : `<button type="button" data-km="ordner-umbenennen">Umbenennen <kbd>F2</kbd></button>
                            <button type="button" data-km="ordner-verschieben">Verschieben nach …</button>`)
       + (istWurzel ? `<button type="button" data-km="wurzel-weg" class="gefahr">Aus PartAtlas entfernen …</button>`
                    : `<button type="button" data-km="ordner-weg" class="gefahr">Ordner aus PartAtlas entfernen …</button>`);
     kontextMenu.ziel = { ordner: { id: eintrag.dataset.ordner, name: eintrag.dataset.wurzelName || eintrag.dataset.ordner.split("/").pop() },
-                         wurzel: istWurzel ? { id: eintrag.dataset.wurzel, name: eintrag.dataset.wurzelName, pfad: eintrag.title, anzahl: Number(eintrag.querySelector("em")?.textContent) || 0 } : null };
+                         wurzel: istWurzel ? { id: eintrag.dataset.wurzel, name: eintrag.dataset.wurzelName, pfad: eintrag.dataset.wurzelPfad, anzahl: Number(eintrag.querySelector("em")?.textContent) || 0 } : null };
     menu.hidden = false;
     const b = menu.getBoundingClientRect();
     menu.style.left = Math.min(e.clientX, innerWidth - b.width - 6) + "px";
@@ -2950,7 +2951,7 @@ async function wurzelNeu() {
 // Der Ordnerdialog des Rechners — oder, wenn es keinen gibt oder er sich nicht zeigt, der eigene Ordnerbaum. Unter Windows kann der
 // Dialog hinter dem Browser aufgehen, ohne dass PartAtlas das merkt (Anwender, 12.10.2026): dann sieht „+“ tot aus. Darum bietet nach
 // drei Sekunden ein Hinweis den eigenen Ordnerbaum an; der Knopf schliesst den Dialog des Rechners.
-async function ordnerAuswahl() {
+async function ordnerAuswahl(ueberschrift, knopf) {
   let imProgramm = false;
   const h = document.createElement("div");
   h.className = "toast";
@@ -2962,18 +2963,18 @@ async function ordnerAuswahl() {
   h.querySelector("button").onclick = () => { imProgramm = true; h.hidden = true; api("/api/wurzeln/waehlen/abbrechen", { method: "POST" }).catch(() => {}); };
   let w;
   try { w = await api("/api/wurzeln/waehlen", { method: "POST" }); } finally { clearTimeout(zeit); h.remove(); }
-  if (imProgramm || w.keinDialog) return ordnerWaehler();
+  if (imProgramm || w.keinDialog) return ordnerWaehler(ueberschrift, knopf);
   return w.abgebrochen ? null : w.pfad;
 }
 
 // Rückfall, wenn der Rechner keinen Ordnerdialog hat: Sprungziele links, Unterordner
 // zum Hineinklicken, unten wie viele Modelldateien darin liegen.
 const ow = { pfad: null };
-async function ordnerWaehler() {
-  const fertig = dialog(`<h2>Wurzelordner hinzufügen</h2>
+async function ordnerWaehler(ueberschrift = "Wurzelordner hinzufügen", knopf = "Diesen Ordner hinzufügen") {
+  const fertig = dialog(`<h2>${esc(ueberschrift)}</h2>
     <p class="dim">Wird rekursiv gescannt; versteckte Ordner (.name) bleiben aussen vor.</p>
     <div id="ow" class="ow"><div class="dim">Lade …</div></div>
-    <div class="knoepfe"><button class="knopf" value="nein">Abbrechen</button><button class="knopf akzent" value="ja" id="ow-ok" disabled>Diesen Ordner hinzufügen</button></div>`);
+    <div class="knoepfe"><button class="knopf" value="nein">Abbrechen</button><button class="knopf akzent" value="ja" id="ow-ok" disabled>${esc(knopf)}</button></div>`);
   $("#dialog").classList.add("breit");
   owLaden(null);
   const a = await fertig;
@@ -4494,6 +4495,47 @@ async function wurzelEntfernen({ id, name, pfad, anzahl }) {
   } catch (e) { toast(e.message); }
 }
 
+// Der Ordner liegt jetzt woanders (neuer Einhängepunkt, anderes Laufwerk): nur der Pfad der Wurzel wird umgesetzt, der Server prüft vorher,
+// ob die bekannten Dateien dort liegen, und liest danach ein (ohne Neues zu berechnen, wo nichts anders ist).
+async function wurzelOrtAendern({ id, name, pfad }) {
+  const a = await dialog(`<h2>Ort von „${esc(name)}“ ändern</h2>
+    <p>Bisher: <code>${esc(pfad)}</code></p>
+    <p class="dim">Für den Fall, dass der Ordner jetzt an anderer Stelle liegt — anderes Laufwerk, neuer Einhängepunkt, umbenannt. Tags, Drucke und
+      Bilder bleiben; die Dateien werden nicht neu berechnet, wenn sie dort unverändert liegen.</p>
+    <div class="knoepfe"><button class="knopf" value="nein">Abbrechen</button><button class="knopf akzent" value="ja">Neuen Ort wählen …</button></div>`);
+  if (a !== "ja") return;
+  let neu;
+  try { neu = await ordnerAuswahl("Neuen Ort wählen", "Diesen Ordner wählen"); } catch (e) { return toast(e.message); }
+  if (!neu) return;
+  let p;
+  try { p = await api(`/api/wurzeln/${encodeURIComponent(id)}/ort/pruefen`, { method: "POST", body: { pfad: neu } }); } catch (e) { return toast(e.message); }
+  const wo = `<p><code>${esc(p.pfad)}</code></p>`;
+  const knoepfe = (ja, akzent = true) => `<div class="knoepfe"><button class="knopf" value="nein">Abbrechen</button><button class="knopf ${akzent ? "akzent" : ""}" value="ja">${ja}</button></div>`;
+  let frage;
+  if (p.bekannt && !p.gefunden) {
+    await dialog(`<h2>Das ist wohl nicht der Ordner</h2>${wo}
+      <p>In diesem Ordner liegt keine der bekannten Dateien — vermutlich der falsche Ordner. Liegen die Dateien dort in anderen Unterordnern, füge den
+        Ordner neu hinzu; PartAtlas erkennt die Modelle am Inhalt wieder.</p>
+      <div class="knoepfe"><button class="knopf" value="nein">Schließen</button></div>`);
+    return;
+  } else if (!p.bekannt) {
+    frage = await dialog(`<h2>Ort ändern?</h2>${wo}${knoepfe("Ort ändern")}`);
+  } else if (p.gefunden === p.geprueft) {
+    frage = await dialog(`<h2>Ort ändern?</h2>${wo}<p>Alle geprüften Dateien liegen dort (${p.gefunden} von ${p.geprueft}).</p>${knoepfe("Ort ändern")}`);
+  } else {
+    frage = await dialog(`<h2>Nur ein Teil liegt dort</h2>${wo}
+      <p>Nur ${p.gefunden} von ${p.geprueft} geprüften Dateien liegen dort. Die übrigen gelten nach dem Einlesen als „Datei fehlt“
+        (Tags und Drucke bleiben erhalten).</p>${knoepfe("Trotzdem ändern", false)}`);
+  }
+  if (frage !== "ja") return;
+  try {
+    const r = await api(`/api/wurzeln/${encodeURIComponent(id)}/ort`, { method: "POST", body: { pfad: neu } });
+    toast("Ort geändert — wird eingelesen.");
+    ladeSeite();
+    einlesenGestartet(r.lauf);
+  } catch (e) { toast(e.message); }
+}
+
 async function kontextAktion(k, knopf) {
   $("#kontext").hidden = true;
   if (kontextMenu.ziel.tag) return tagKontext(k);
@@ -4501,6 +4543,7 @@ async function kontextAktion(k, knopf) {
   if (kontextMenu.ziel.ordner) {
     const o = kontextMenu.ziel.ordner;
     if (k === "wurzel-weg") return wurzelEntfernen(kontextMenu.ziel.wurzel);
+    if (k === "wurzel-ort") return wurzelOrtAendern(kontextMenu.ziel.wurzel);
     if (k === "ordner-zeigen") return ordnerZeigen(o.id);
     if (k === "ordner-umbenennen") return ordnerUmbenennenStart(o.id);
     if (k === "ordner-neu") return ordnerNeu(o.id);
