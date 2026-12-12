@@ -30,6 +30,13 @@ Sicherung: alles rechnet `absoluter_pfad` live), also genügt es, den Pfad der W
   und Laufzeit der Prüfung bei 9000 Dateien auf NTFS (nur die Grenze von 1000 Stichproben ist gebaut), Handbuch (nicht nachgezogen).
 - Test-Umgebung dieser Sitzung: flatgraph (privat) wurde über `add_repo` lesend angehängt und auf den festgenagelten Commit installiert; `requirements.txt` unverändert.
 
+## Stand: 1.0.21 auf `main` (12.12.2026, für den Tester) — Rückweg `fassung-1.0.20`
+
+„Ort ändern …“ am Wurzelordner (gebaut in der Sitzung „partAtlas 1.0.21“, Zweig `claude/wurzel-ort-aendern`, übernommen und geprüft): Anlass
+Tester, `_3D Druck` nach der Neuinstallation per fstab unter /mnt/temp statt /run/media/…/Temp. Vor dem Push: alle 63 Suiten grün, `test_ui`
+71/71 einmal, `test_wurzel_ort` 35/35, `test_wurzel_ort_ui` 9/9; eigene Gegenproben fallen (falscher Ordner geht durch, keine Sicherung,
+Umhängen während des Einlesens); Update 1.0.20 → 1.0.21 9/9.
+
 ## Stand: 1.0.20 auf `main` (7.12.2026, für den Tester) — Rückweg `fassung-1.0.19`
 
 Dialog-Fix (Tester, Manjaro 27: „Ordner hinzufügen“ ohne Fenster, nach Neuinstallation blockiert), Stände bei Doppeln (Hauptort), Name =
