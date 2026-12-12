@@ -87,6 +87,22 @@ if __name__ == "__main__":
             m = abfrage(port, "/api/modelle")
             check("Danach: Wurzel erreichbar, beide Modelle da und keines fehlt", len(m) == 2 and not any(x.get("fehlt") for x in m))
 
+            # -- Falscher Ordner: kein Ändern-Knopf, nur Schließen
+            fremd = os.path.join(tmp, "fremd")
+            os.makedirs(fremd)
+            muster.stl_binaer(os.path.join(fremd, "X.stl"), 30, 21, 22)
+            pg.unroute("**/api/wurzeln/waehlen")
+            pg.route("**/api/wurzeln/waehlen", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"pfad": fremd})))
+            pg.click(wurzel, button="right")
+            pg.click('[data-km="wurzel-ort"]')
+            pg.wait_for_selector("#dialog[open]")
+            pg.click('#dialog button[value="ja"]')
+            pg.wait_for_function("document.querySelector('#dialog').innerText.includes('keine der bekannten Dateien')", timeout=10000)
+            check("Falscher Ordner: keine der bekannten Dateien — kein Ändern-Knopf, nur Schließen",
+                  pg.locator('#dialog button[value="ja"]').count() == 0 and pg.inner_text('#dialog button[value="nein"]') == "Schließen")
+            pg.click('#dialog button[value="nein"]')
+            check("… und der Ort ist unverändert", next(w for w in abfrage(port, "/api/wurzeln") if w["id"] == wid)["pfad"] == neu)
+
             # -- Ohne Dialog des Rechners: der eigene Ordnerwähler trägt die Überschrift „Neuen Ort wählen“
             pg.unroute("**/api/wurzeln/waehlen")
             pg.route("**/api/wurzeln/waehlen", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"keinDialog": True})))
