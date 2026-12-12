@@ -21,7 +21,7 @@ Sicherung: alles rechnet `absoluter_pfad` live), also genügt es, den Pfad der W
   `ordnerAuswahl(ueberschrift, knopf)` und `ordnerWaehler(…)` mit Überschrift und Knopftext; title einer nicht erreichbaren Wurzel nennt den Weg.
   Behoben nebenbei: `wurzelEntfernen` las den Pfad aus `title` (bei nicht erreichbarer Wurzel der Hinweistext) — jetzt `data-wurzel-pfad`.
 - Suiten: `test_wurzel_ort` 35/35 (neu), `test_wurzel_ort_ui` 9/9 (neu); `test_scan`, `test_ordner`, `test_api`, `test_papierkorb`, `test_backup`,
-  `test_update_sicherung`, `test_neuigkeiten`, `test_handbuch`, `test_ordner_ui`, `test_schutz` je grün; alle Suiten ausser `test_ui`: siehe unten.
+  `test_update_sicherung`, `test_neuigkeiten`, `test_handbuch`, `test_ordner_ui`, `test_schutz` je grün; alle 62 Suiten ausser `test_ui` grün (`test_verschieben_ui` einmal 4/5 im Gesamtlauf, einzeln zweimal 5/5, wie schon in 1.0.18 — Last).
 - Gegenproben `test_wurzel_ort`: ohne `ordner_platte_lesen` nach dem Ändern („Sofort erreichbar“ fällt — dafür wird das Einlesen im Test
   lahmgelegt, sonst holt es das nach: eine Prüfung war zuerst zu schwach), ohne Serverprüfung `gefunden == 0` (7 Checks), ohne Sicherung (2), ohne
   `ausser=wid` („schon der Ort“), nur die ersten 1000 statt verteilt (Stichprobe, Grenze im Test auf 2 gesetzt), ohne Sperre beim Einlesen (2).
