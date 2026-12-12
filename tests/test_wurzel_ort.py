@@ -105,16 +105,21 @@ if __name__ == "__main__":
               and c.get("/api/wurzeln").json()[0]["pfad"] == alt)
 
         # -- Ändern
-        r = c.post(f"/api/wurzeln/{wid}/ort", json={"pfad": neu})
+        s.starten = lambda: None            # das Einlesen nicht anwerfen: „erreichbar“ muss allein vom Ändern kommen, nicht vom Einlesen
+        try:
+            r = c.post(f"/api/wurzeln/{wid}/ort", json={"pfad": neu})
+            sofort = baum(c)[wid]["erreichbar"]
+        finally:
+            del s.starten
         check("ort: ok, neuer Pfad, Nummer des Laufs", r.status_code == 200 and r.json()["ok"] and r.json()["pfad"] == neu
               and isinstance(r.json().get("lauf"), int))
         check("Wurzel zeigt auf den neuen Ort, Name folgt, der alte steht als ort_vorher",
               next(w for w in c.get("/api/wurzeln").json() if w["id"] == wid)["pfad"] == neu
               and next(w for w in c.get("/api/wurzeln").json() if w["id"] == wid)["name"] == "neu"
               and next(w for w in c.get("/api/wurzeln").json() if w["id"] == wid)["ort_vorher"] == alt)
-        check("Sofort erreichbar (ordner_platte_lesen), noch vor dem Einlesen", baum(c)[wid]["erreichbar"] is True)
+        check("Sofort erreichbar (ordner_platte_lesen), ohne dass ein Einlesen lief", sofort is True)
         check("Eine Sicherung „vor-ort-aendern“ liegt vor", len(ort_sicherungen(bestand)) == 1)
-        s.warten(120)
+        s.einlesen()
         m = {x["name"]: x for x in c.get("/api/modelle").json()}
         check("Nach dem Einlesen: dieselben Modell-IDs, kein Modell fehlt",
               {n: x["id"] for n, x in m.items() if n in ids} == ids and not any(x.get("fehlt") for x in m.values()))
