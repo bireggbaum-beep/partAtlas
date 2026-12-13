@@ -8,6 +8,9 @@ Zeilen in der Sprache des Anwenders, was er sieht oder tun kann, nicht was im Co
 """
 
 NEUES = [
+    ("1.0.22", ["Behoben: Fehlt auf dem Rechner ein Programm für Dateidialoge (etwa nach einer Neuinstallation von Manjaro), endete „＋ Hinzufügen“ "
+                "bei Slicer und CAD nur in einer Meldung. Jetzt erscheint im Reiter ein eigener Programmwähler: Ordner öffnen, Programm anklicken, "
+                "„Dieses Programm wählen“."]),
     ("1.0.21", ["Wurzelordner umziehen: Liegt ein Ordner jetzt an anderer Stelle (anderes Laufwerk, neuer Einhängepunkt), stellst du ihn mit "
                 "Rechtsklick › „Ort ändern …“ um. Tags, Drucke und Bilder bleiben, und unveränderte Dateien werden nicht neu berechnet. "
                 "PartAtlas prüft vorher, ob die bekannten Dateien dort liegen, und legt eine Sicherung an.",
