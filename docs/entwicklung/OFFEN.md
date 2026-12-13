@@ -4,7 +4,13 @@ Arbeitsstand für den nächsten Chat. Führend bleibt `KONZEPT.md`; hier steht,
 was gerade offen ist und was entschieden wurde. Nach jeder erledigten Sache
 aktualisieren.
 
-## Stand: 1.0.22 auf dem Branch `ccr-40e24d2e-976s9h` (vorbereitet, nicht auf main)
+## Stand: 1.0.22 auf `main` (13.12.2026, für den Tester) — Rückweg `fassung-1.0.21`
+
+Programmwähler ohne Dateidialog (Anlass Tester: SolidCraft liess sich unter Manjaro 27 ohne zenity/kdialog nicht eintragen). Vor dem Push:
+alle 63 Suiten grün (`test_verschieben_ui` im Gesamtlauf 4/5, einzeln zweimal 5/5 — Last, wie 1.0.18/1.0.21), `test_ui` 71/71 einmal,
+Update 1.0.21 → 1.0.22 11/11 (ohne DISPLAY und Dialogprogramm: SolidCraft über den Wähler eingetragen, bisherige CAD-Programme bleiben).
+
+## Stand: 1.0.22 auf dem Branch `ccr-40e24d2e-976s9h` (vorbereitet)
 
 Anlass (Tester, Manjaro 27, 13.12.2026): Einstellungen › CAD › „＋ Hinzufügen“ endete nur in der Meldung „Der Dateidialog des Rechners liess
 sich nicht öffnen (python: ImportError: libtk8.6.so …)“ — weder zenity noch kdialog installiert, Tk ohne Bibliothek. Für Ordner gab es schon den
