@@ -4,6 +4,22 @@ Arbeitsstand für den nächsten Chat. Führend bleibt `KONZEPT.md`; hier steht,
 was gerade offen ist und was entschieden wurde. Nach jeder erledigten Sache
 aktualisieren.
 
+## Stand: 1.0.22 auf dem Branch `ccr-40e24d2e-976s9h` (vorbereitet, nicht auf main)
+
+Anlass (Tester, Manjaro 27, 13.12.2026): Einstellungen › CAD › „＋ Hinzufügen“ endete nur in der Meldung „Der Dateidialog des Rechners liess
+sich nicht öffnen (python: ImportError: libtk8.6.so …)“ — weder zenity noch kdialog installiert, Tk ohne Bibliothek. Für Ordner gab es schon den
+eigenen Ordnerwähler, für Programme keinen Rückfall: SolidCraft liess sich gar nicht eintragen.
+
+- `durchsuchen.auflisten(pfad, programme=True)`: Ordner und ausführbare Dateien (unter Windows `.exe`), ohne Modelle zu zählen; Sprungziele
+  `sprungziele_programme()` (Persönlicher Ordner, Applications, AppImages, Downloads, Schreibtisch, /opt, /usr/bin …, nur vorhandene).
+- API: `GET /api/durchsuchen?programme=1`; `POST /api/programme/waehlen` gibt bei `KeinDialog` `{"keinDialog": true, "grund"}` statt Fehler
+  und nimmt `pfad` (gewählt im eigenen Wähler; dieselben Prüfungen wie nach dem Dialog).
+- Oberfläche: der Wähler erscheint im Reiter Slicer/CAD selbst (Einstellungsfenster bleibt offen), „Dieses Programm wählen“ erst nach einer Wahl.
+- `KeinDialog`-Text nennt, wenn weder zenity noch kdialog da ist, `sudo pacman -S kdialog` (Manjaro/KDE).
+- Suiten: `test_programmliste_ui` 41/41 (+3), `test_programmliste` 50/50, `test_dateidialog` 12/12, `test_api` 96/96, `test_scan` 112/112,
+  `test_programme_ui` 16/16, `test_dialog_ui` 4/4. Gegenprobe: ohne den Zweig `keinDialog` in `baugruppen.js` fällt `test_programmliste_ui`.
+- Nicht geprüft: echtes Manjaro ohne Dialogprogramm (nachgestellt mit scheiternder zenity-Attrappe), Windows/macOS-Zweig der Dateiliste.
+
 ## Stand: 1.0.21 auf dem Branch `claude/wurzel-ort-aendern` (vorbereitet) — test_ui komplett noch nicht gelaufen, nicht auf main
 
 Anlass (Tester, Manjaro 27, KDE): Die NTFS-Partition hängt jetzt unter `/mnt/temp` statt `/run/media/<Name>/Temp`; `_3D Druck` war „nicht

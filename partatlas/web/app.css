@@ -1532,3 +1532,14 @@ body.im-lager #inspektor > * { visibility: hidden; }
 #namens-tip { position: fixed; z-index: 60; max-width: min(60vw, 520px); padding: var(--s1) var(--s2); background: var(--panel); color: var(--ink);
               border: 1px solid var(--line-strong); border-radius: 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18); font-size: 13px;
               word-break: break-all; pointer-events: none; }
+/* Eigener Programmwähler im Reiter Slicer/CAD (wenn der Rechner keinen Dateidialog öffnen kann) */
+.pw { display: grid; grid-template-columns: 180px 1fr; gap: var(--s3); margin: var(--s3) 0; min-height: 260px; }
+.pw-ziele { display: flex; flex-direction: column; gap: var(--s1); }
+.pw-ziele button, .pw-eintrag { text-align: left; border: 0; background: none; color: inherit; padding: var(--s1) var(--s2); border-radius: 4px; cursor: pointer;
+                                 overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-ziele button:hover, .pw-eintrag:hover { background: var(--panel); }
+.pw-ziele button.an, .pw-eintrag.an { background: var(--accent-soft); }
+.pw-liste { display: flex; flex-direction: column; max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: var(--s2); }
+.pw-ort { display: flex; gap: var(--s2); align-items: center; margin-bottom: var(--s2); }
+.pw-ort code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-knoepfe { display: flex; justify-content: flex-end; gap: var(--s2); }

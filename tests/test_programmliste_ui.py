@@ -42,6 +42,8 @@ if __name__ == "__main__":
         port = s.getsockname()[1]
     umgebung = {**os.environ, "PARTATLAS_BESTAND": os.path.join(tmp, "bestand"), "PARTATLAS_PORT": str(port), "PATH": attrappen + ":/usr/bin:/bin",
                 "HOME": heim, "XDG_DATA_HOME": os.path.join(tmp, "daten"), "PYTHONPATH": os.environ.get("PARTATLAS_QUELLE") or os.path.join(HIER, "..")}
+    for v in ("DISPLAY", "WAYLAND_DISPLAY"):                                     # kein Tk-Rückfall: nur die zenity-Attrappe zählt
+        umgebung.pop(v, None)
     server = subprocess.Popen([sys.executable, "-m", "partatlas"], env=umgebung, cwd=tmp, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         warte(lambda: abfrage(port, "/api/zaehler") is not None)
@@ -199,6 +201,38 @@ if __name__ == "__main__":
             speichern()
             check("CAD wieder automatisch, SolidCraft entfernt: FreeCAD allein und Standard",
                   [(p["name"], p["standard"]) for p in liste()["programme"] if p["art"] == "cad"] == [("FreeCAD", True)])
+
+            # Der Rechner kann keinen Dateidialog öffnen (Tester, Manjaro 27: weder zenity noch kdialog, Tk ohne libtk): ＋ Hinzufügen zeigt den
+            # eigenen Programmwähler im Reiter, statt in einer Meldung zu enden.
+            solid_ai = attrappe(os.path.join(heim, "Applications"), "SolidCraft-1.2.AppImage")
+            zenity = os.path.join(attrappen, "zenity")
+            alt_zenity = open(zenity).read()
+            with open(zenity, "w") as f:
+                f.write('#!/bin/sh\necho "Gtk-ERROR: cannot open display" >&2\nexit 1\n')
+            oeffnen()
+            pg.click("[data-ein=cad]")
+            pg.click("#prog-cad [data-prog-neu]")
+            pg.wait_for_selector("#prog-cad .pw-ziele button")
+            check("Ohne Dateidialog: der eigene Programmwähler erscheint im Reiter, das Einstellungsfenster bleibt offen",
+                  pg.locator("dialog[open] #prog-cad .pw").count() == 1 and pg.locator("dialog[open] [data-ein=slicer]").count() == 1)
+            pg.click("#prog-cad .pw-ziele button:has-text('Applications')")
+            pg.wait_for_selector("#prog-cad [data-pw-datei$='SolidCraft-1.2.AppImage']")
+            check("Der Wähler zeigt Ordner und ausführbare Dateien, der Knopf wartet auf eine Wahl",
+                  pg.locator("#prog-cad [data-pw-ok]").is_disabled() and pg.locator("#prog-cad [data-pw-datei]").count() >= 2)
+            pg.click("#prog-cad [data-pw-datei$='SolidCraft-1.2.AppImage']")
+            pg.click("#prog-cad [data-pw-ok]")
+            pg.wait_for_function("document.querySelectorAll('#prog-cad .prog-zeile').length === 2")
+            pg.click("[data-ein=slicer]")
+            speichern()
+            check("… das gewählte Programm steht nach dem Speichern in der CAD-Liste",
+                  [p["pfad"] for p in liste()["programme"] if p["art"] == "cad"] == [pfade["freecad"], solid_ai])
+            with open(zenity, "w") as f:
+                f.write(alt_zenity)
+            oeffnen()
+            pg.click("[data-ein=cad]")
+            pg.click("#prog-cad [aria-label='Entfernen: SolidCraft-1.2']")
+            pg.click("[data-ein=slicer]")
+            speichern()
 
             # Der Standard lässt sich nicht entfernen
             oeffnen()

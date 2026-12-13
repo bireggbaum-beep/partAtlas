@@ -132,5 +132,7 @@ def _waehlen(titel, ordner):
         except Gescheitert as e:
             gruende.append(str(e))
     if gruende:
-        raise KeinDialog("Der Dateidialog des Rechners liess sich nicht öffnen (" + "; ".join(gruende) + ").")
+        # Fehlen zenity und kdialog ganz, ist das der eigentliche Grund — nicht, dass auch Tk nicht ging (Tester, Manjaro 27).
+        fehlt = "" if shutil.which("zenity") or shutil.which("kdialog") else " Es fehlen zenity und kdialog (Manjaro/KDE: sudo pacman -S kdialog)."
+        raise KeinDialog("Der Dateidialog des Rechners liess sich nicht öffnen (" + "; ".join(gruende) + ")." + fehlt)
     raise KeinDialog("Auf diesem Rechner lässt sich kein Dateidialog öffnen. Installiere zenity oder kdialog (Manjaro/Arch: sudo pacman -S zenity).")

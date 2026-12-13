@@ -723,7 +723,7 @@ const pdfSchalter = (k, t, wert) => `<label><input type="checkbox" data-pdf="${k
 // „Speichern“: `geaendert` hält je Art die Wahl des Standards (Pfad, oder "" für „wieder automatisch“), `listeGeaendert` ob Hinzugefügtes oder
 // Ausgeblendetes mitgeschickt werden muss.
 const PROG_ARTEN = ["slicer", "cad"];
-const progWahl = { geaendert: {}, listeGeaendert: false, einlesenFreecad: null,
+const progWahl = { geaendert: {}, listeGeaendert: false, einlesenFreecad: null, waehler: null,
                    slicer: { liste: [], versteckt: [], standard: null, auto: true }, cad: { liste: [], versteckt: [], standard: null, auto: true } };
 const PROG_TEXT = {
   slicer: { titel: "Slicer", einAus: "Einen ausgeblendeten Slicer", mehr: "Slicer", oben: "Der Slicer bereitet Modelle zum Drucken auf. Alles außer STEP und FCStd öffnet sich in ihm.",
@@ -754,7 +754,45 @@ function progListePaket() {
            programme_aus: je((w) => w.versteckt.map((p) => p.pfad)) };
 }
 
+// Eigener Programmwähler im Reiter, wenn der Rechner keinen Dateidialog öffnen kann (Tester, Manjaro 27: weder zenity noch kdialog, Tk ohne
+// libtk; 13.12.2026). Im Reiter statt in einem eigenen Fenster: das Einstellungsfenster ist selbst der Dialog und bliebe sonst nicht stehen.
+function waehlerTeil(art) {
+  const pw = progWahl.waehler, d = pw.daten;
+  if (!d) return '<p class="dim">Lade …</p>';
+  return `<p class="dim">Das Auswahlfenster des Rechners ging nicht auf${pw.grund ? ` <span title="${esc(pw.grund)}">(Grund)</span>` : ""} — wähle das
+      Programm hier.</p>
+    <div class="pw">
+      <div class="pw-ziele">${d.sprungziele.map((z) => `<button type="button" class="${z.pfad === d.pfad ? "an" : ""}" data-pw-pfad="${esc(z.pfad)}">${z.art === "home" ? "🏠" : "📁"} ${esc(z.name)}</button>`).join("")}</div>
+      <div class="pw-liste">
+        <div class="pw-ort">${d.eltern ? `<button type="button" class="knopf klein" data-pw-pfad="${esc(d.eltern)}" title="Übergeordneter Ordner">⬆</button>` : ""}<code>${esc(d.pfad)}</code></div>
+        ${d.ordner.map((o) => `<button type="button" class="pw-eintrag" data-pw-pfad="${esc(o.pfad)}">📁 ${esc(o.name)}</button>`).join("")}
+        ${d.programme.map((p) => `<button type="button" class="pw-eintrag pw-prog${pw.gewaehlt === p.pfad ? " an" : ""}" data-pw-datei="${esc(p.pfad)}">▶ ${esc(p.name)}</button>`).join("")}
+        ${!d.ordner.length && !d.programme.length ? '<p class="dim">Hier liegt nichts Ausführbares.</p>' : ""}
+      </div>
+    </div>
+    <div class="pw-knoepfe"><button type="button" class="knopf" data-pw-abbrechen="1">Abbrechen</button>
+      <button type="button" class="knopf akzent" data-pw-ok="1" ${pw.gewaehlt ? "" : "disabled"}>Dieses Programm wählen</button></div>`;
+}
+
+async function waehlerLaden(pfad) {
+  try { progWahl.waehler.daten = await api("/api/durchsuchen?programme=1" + (pfad ? "&pfad=" + encodeURIComponent(pfad) : "")); }
+  catch (err) { return toast(err.message); }
+  progWahl.waehler.gewaehlt = null;
+  progTeil();
+}
+
+// Ein gewähltes Programm in die Liste — gleich, ob es aus dem Dialog des Rechners oder aus dem eigenen Wähler kommt.
+function progDazu(art, p) {
+  const w = progWahl[art];
+  if (w.liste.some((x) => x.pfad === p.pfad)) return toast(`${p.name} steht schon in der Liste.`);
+  // Ein zuvor ausgeblendeter, der jetzt von Hand gewählt wird, ist wieder da (und nicht mehr ausgeblendet).
+  w.versteckt = w.versteckt.filter((x) => x.pfad !== p.pfad);
+  w.liste.push({ ...p, quelle: "eigen", standard: false });
+  progWahl.listeGeaendert = true;
+}
+
 function listeTeil(art) {
+  if (progWahl.waehler?.art === art) return waehlerTeil(art);
   const w = progWahl[art], t = PROG_TEXT[art], l = w.liste;
   const zeile = (p, i) => {
     const ist = w.standard === p.pfad;
@@ -838,16 +876,28 @@ document.addEventListener("click", async (e) => {
   neu.textContent = "Dialog geöffnet …";
   try {
     const p = await api("/api/programme/waehlen", { method: "POST", body: { art } });
-    if (!p.abgebrochen) {
-      if (w.liste.some((x) => x.pfad === p.pfad)) toast(`${p.name} steht schon in der Liste.`);
-      else {
-        // Ein zuvor ausgeblendeter, der jetzt von Hand gewählt wird, ist wieder da (und nicht mehr ausgeblendet).
-        w.versteckt = w.versteckt.filter((x) => x.pfad !== p.pfad);
-        w.liste.push({ ...p, quelle: "eigen", standard: false });
-        progWahl.listeGeaendert = true;
-      }
+    if (p.keinDialog) {
+      progWahl.waehler = { art, grund: p.grund, daten: null, gewaehlt: null };
+      progTeil();
+      return waehlerLaden(null);
     }
+    if (!p.abgebrochen) progDazu(art, p);
   } catch (err) { toast(err.message); neu.textContent = text; }
+  progNeuZeichnen(art, "[data-prog-neu]");
+});
+document.addEventListener("click", async (e) => {
+  const ort = e.target.closest?.("[data-pw-pfad]"), datei = e.target.closest?.("[data-pw-datei]");
+  const ok = e.target.closest?.("[data-pw-ok]"), ab = e.target.closest?.("[data-pw-abbrechen]");
+  if (!(ort || datei || ok || ab) || !progWahl.waehler) return;
+  const art = progWahl.waehler.art;
+  if (ort) return waehlerLaden(ort.dataset.pwPfad);
+  if (datei) { progWahl.waehler.gewaehlt = datei.dataset.pwDatei; return progTeil(); }
+  if (ab) { progWahl.waehler = null; return progNeuZeichnen(art, "[data-prog-neu]"); }
+  try {
+    const p = await api("/api/programme/waehlen", { method: "POST", body: { art, pfad: progWahl.waehler.gewaehlt } });
+    progWahl.waehler = null;
+    progDazu(art, p);
+  } catch (err) { return toast(err.message); }
   progNeuZeichnen(art, "[data-prog-neu]");
 });
 document.addEventListener("click", (e) => {

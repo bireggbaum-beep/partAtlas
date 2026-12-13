@@ -719,9 +719,9 @@ def erstelle_app(bestand_pfad=None, scan_beim_start=None, prozesse=None, im_hint
     # ---------------------------------------------------------------- Ordner, Verschieben, Hochladen
 
     @app.get("/api/durchsuchen")
-    def durchsuchen_route(pfad: str = ""):
+    def durchsuchen_route(pfad: str = "", programme: int = 0):
         try:
-            return durchsuchen.auflisten(pfad or None)
+            return durchsuchen.auflisten(pfad or None, programme=bool(programme))
         except (FileNotFoundError, NotADirectoryError):
             raise KatalogFehler(f"Kein Ordner: {pfad}")
 
@@ -1258,14 +1258,21 @@ def erstelle_app(bestand_pfad=None, scan_beim_start=None, prozesse=None, im_hint
 
     @app.post("/api/programme/waehlen")
     def programm_waehlen(koerper: dict = Depends(json_koerper)):
-        """Öffnet den Dateidialog des Rechners; gespeichert wird erst mit „Speichern“."""
+        """Öffnet den Dateidialog des Rechners; gespeichert wird erst mit „Speichern“. Kann der Rechner keinen öffnen, antwortet es mit
+        `keinDialog` (samt Grund), und die Seite zeigt ihren eigenen Programmwähler; dessen Wahl kommt als `pfad` zurück und wird hier wie die
+        aus dem Dialog geprüft (ausführbar). Vorher endete „＋ Hinzufügen“ dann in einer Meldung (Tester, 13.12.2026)."""
         art = koerper.get("art")
         if art not in programme.ARTEN:
             raise KatalogFehler("Slicer oder CAD.")
-        try:
-            pfad = dateidialog.programm_waehlen(f"{programme.ARTEN[art]} auswählen")
-        except (dateidialog.KeinDialog, dateidialog.DialogOffen) as e:
-            raise KatalogFehler(str(e))
+        if koerper.get("pfad"):
+            pfad = str(koerper["pfad"]).strip()
+        else:
+            try:
+                pfad = dateidialog.programm_waehlen(f"{programme.ARTEN[art]} auswählen")
+            except dateidialog.KeinDialog as e:
+                return {"keinDialog": True, "grund": str(e)}
+            except dateidialog.DialogOffen as e:
+                raise KatalogFehler(str(e))
         if not pfad:
             return {"abgebrochen": True}
         if not programme.ausfuehrbar(pfad):
