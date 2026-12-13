@@ -4,6 +4,9 @@ Arbeitsstand für den nächsten Chat. Führend bleibt `KONZEPT.md`; hier steht,
 was gerade offen ist und was entschieden wurde. Nach jeder erledigten Sache
 aktualisieren.
 
+> **Rust-Port (andere Sitzung) beruht auf 1.0.19.** Jede Fehlerbehebung und Funktion danach in `docs/entwicklung/PORT_NACHZIEHEN.md`
+> anhängen (Verhalten, Stellen, Prüfungen), bis der Port gleichgezogen hat.
+
 ## Stand: 1.0.22 auf `main` (13.12.2026, für den Tester) — Rückweg `fassung-1.0.21`
 
 Programmwähler ohne Dateidialog (Anlass Tester: SolidCraft liess sich unter Manjaro 27 ohne zenity/kdialog nicht eintragen). Vor dem Push:
